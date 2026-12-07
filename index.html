@@ -3711,12 +3711,27 @@ class Component extends DCLogic {
     const xd = this.xmasDays(new Date());
     const cartSub = cartLines.reduce((a, l) => a + l.unit * l.qty, 0);
     const sampN = cartSub >= FREE ? 2 : 1;
-    const cartMsg = L('Bonjour, je souhaite commander :', 'Hello, I would like to order:') + '\n' + cartLines.map(l => '• ' + l.qty + ' × ' + l.nom + ' (' + l.maison + ') · ' + l.vol + ' — ' + l.totTxt).join('\n') + '\n• ' + sampN + ' × ' + L('Échantillons parfums mystère', 'Mystery perfume samples') + ' — ' + L('gratuit', 'free') + '\n' + L('Total : ', 'Total: ') + fmt(cartSub) + '\n' + L('Merci de me confirmer la disponibilité et la livraison.', 'Please confirm availability and delivery.');
+    const cartMsg = L('Bonjour, je souhaite commander :', 'Hello, I would like to order:') + '\n' + cartLines.map(l => '• ' + l.qty + ' × ' + l.nom + ' (' + l.maison + ') · ' + l.vol + ' — ' + l.totTxt).join('\n') + '\n• ' + sampN + ' × ' + L('Échantillons parfums mystère', 'Mystery perfume samples') + ' — ' + L('gratuit', 'free') + '\n' + L('Total : ', 'Total: ') + fmt(cartSub);
     // coordonnées du client connecté, jointes à la commande WhatsApp (v50)
     const me = this.state.me;
     const initial = s => ((s || '').trim().charAt(0) || '?').toUpperCase();
     const mrLine = me && me.mr.nom ? me.mr.nom + (me.mr.adr ? ' — ' + me.mr.adr : '') + (me.mr.cp || me.mr.ville ? ', ' + [me.mr.cp, me.mr.ville].filter(Boolean).join(' ') : '') + (me.mr.id ? ' (n° ' + me.mr.id + ')' : '') : '';
-    const whoMsg = me ? '\n\n' + L('Mes coordonnées :', 'My details:') + '\n' + me.prenom + ' ' + me.nom + ' (' + me.pseudo + ')\n' + L('Tél : ', 'Phone: ') + me.tel + '\n' + L('E-mail : ', 'E-mail: ') + me.email + '\n' + L('Livraison Mondial Relay : ', 'Mondial Relay delivery: ') + (mrLine || L('Point Relais à préciser', 'relay point to be specified')) : '';
+    // livraison + bordereau d'expédition (v57) : sous 150 €, la livraison est à la charge du client (Mondial Relay ou Chronopost)
+    const SHIP_MR = 4.15, SHIP_CHR = 8.89;
+    const shipMsg = '\n\n' + (cartSub >= FREE
+      ? L('Livraison offerte (France métropolitaine).', 'Free delivery (mainland France).')
+      : L('Livraison à ma charge (commande de moins de ' + FREE + ' €), à choisir : Mondial Relay (' + fmt(SHIP_MR) + ') ou Chronopost (' + fmt(SHIP_CHR) + ').\nMon choix : ',
+          'Delivery at my expense (order under €' + FREE + '), to choose: Mondial Relay (' + fmt(SHIP_MR) + ') or Chronopost (' + fmt(SHIP_CHR) + ').\nMy choice: '));
+    const bv = me ? {
+      nom: me.nom, prenom: me.prenom, tel: me.tel, email: me.email, cp: me.mr.cp, ville: me.mr.ville,
+      adr: me.mr.nom ? me.mr.nom + (me.mr.adr ? ' — ' + me.mr.adr : '') + (me.mr.id ? ' (n° ' + me.mr.id + ')' : '') : ''
+    } : { nom: '', prenom: '', tel: '', email: '', cp: '', ville: '', adr: '' };
+    const bl = (k, v) => '• ' + k + ' ' + v;
+    const whoMsg = shipMsg + '\n\n' + (me ? L('Pour le bordereau :', 'For the shipping label:') : L('Pour le bordereau (merci de compléter) :', 'For the shipping label (please complete):')) + '\n'
+      + [bl(L('Nom :', 'Last name:'), bv.nom), bl(L('Prénom :', 'First name:'), bv.prenom), bl(L('Adresse complète (ou choix d’un Point Relais) :', 'Full address (or choice of a Relay Point):'), bv.adr),
+         bl(L('Code postal :', 'Postcode:'), bv.cp), bl(L('Ville :', 'City:'), bv.ville), bl(L('Pays :', 'Country:'), L('France', 'France')),
+         bl(L('Téléphone :', 'Phone:'), bv.tel), bl(L('Adresse e-mail :', 'E-mail address:'), bv.email)].join('\n')
+      + '\n\n' + L('Merci de me confirmer la disponibilité et la livraison.', 'Please confirm availability and delivery.');
     const cartWho = {
       isMe: !!me, isGuest: !me,
       title: me ? t.ctWhoMr : t.ctGuestT,
